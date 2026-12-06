@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fulldome — НАЗВАНИЕ ПРЕЗЕНТАЦИИ</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#cfd8ff}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  canvas#gl{display:block;background:#000}
+  #hud{position:fixed;right:0;top:0;bottom:0;width:210px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;
+       padding:14px 12px;background:#000;border-left:1px solid rgba(160,180,255,.18);overflow-y:auto;z-index:5}
+  body.nohud #hud{display:none}
+  canvas#gl{transition:opacity 1.2s}
+  body.black canvas#gl{opacity:0}                 /* затемнение: клавиша B или пульт */
+  body.obs #edge{display:none}                    /* режим #obs: панель не возвращается */
+  body.obs{cursor:none}
+  #hud .row{display:flex;gap:6px}
+  #hud .row button{flex:1}
+  #hud h4{margin:8px 0 0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#7d8bc0}
+  #hud button{width:100%}
+  #edge{position:fixed;right:0;top:0;bottom:0;width:24px;z-index:4}
+  button{font:inherit;font-size:13px;color:#dfe6ff;background:rgba(80,100,200,.25);border:1px solid rgba(160,180,255,.3);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{background:rgba(110,130,230,.4)}
+  button.on{background:rgba(120,150,255,.55);border-color:#9db0ff}
+  button:disabled{opacity:.35;cursor:not-allowed}
+  #info{font-size:12px;opacity:.7;text-align:center;padding:2px 0}
+  #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:max(16px,4vmin);color:#ff8080}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="gl"></canvas></div>
+<div id="err">WebGL недоступен. В OBS: Настройки → Дополнительно → включить аппаратное ускорение браузерного источника и перезапустить OBS.</div>
+<div id="edge"></div>
+<div id="hud">
+  <h4>Слайды</h4>
+  <div class="row"><button id="prev">◀</button><button id="next">▶</button></div>
+  <span id="info"></span>
+  <h4>Вид</h4>
+  <button id="mDome" class="on">Купол</button>
+  <button id="mFlat">Плоский предпросмотр</button>
+  <h4>Разрешение</h4>
+  <div class="row"><button id="r1024">1024</button><button id="r2048" class="on">2048</button><button id="r4096">4096</button></div>
+  <h4>Экран с текстом</h4>
+  <div class="row"><button id="tiltM" title="Ближе к горизонту">Ниже</button><button id="tiltP" title="Ближе к зениту">Выше</button></div>
+  <h4>Окно</h4>
+  <button id="shot">Сохранить кадр PNG</button>
+  <button id="fs">На весь экран (F)</button>
+  <button id="hideHud">Скрыть панель (H)</button>
+</div>
+
+
+<!-- КОНТЕНТ: генерируется tools/build.mjs из decks/<slug>/deck.js -->
+/*@CONTENT@*/
+
+<!-- ДВИЖОК: вставляется из engine/engine.js (проекция domemaster, раскладки, управление) -->
+/*@ENGINE@*/
+</body>
+</html>

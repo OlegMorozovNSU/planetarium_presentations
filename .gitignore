@@ -1,0 +1,41 @@
+# сборка (node tools/build.mjs) — в репозиторий не входит; на компьютер показа копируется локальная папка dist/
+dist/
+
+# листы кадров tools/snap.mjs — временные
+.snap/
+
+# локальные инструменты агентов (скиллы, хуки, их состояние) — ставятся на каждой машине отдельно
+.agents/
+.claude/skills/
+.codex/
+.impeccable/
+skills-lock.json
+
+node_modules/
+.DS_Store
+Thumbs.db
+
+# исходники, которые в сборку не попадают: сырые кадры Stellarium (из них сделаны assets/sky/*.jpg)
+# и скачанные, но не подключённые шрифты — лежат только локально
+decks/*/assets/stellarium/
+style/assets/fonts/
+
+# картинки лекций — только локально; в репозитории — то, что нужно движку и образцам (исключения ниже)
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.svg
+*.bmp
+*.tif
+*.tiff
+!style/assets/**/*.jpg
+!style/assets/**/*.png
+!decks/showcase/assets/*
+!docs/examples/**/*.png
+!docs/examples/**/*.jpg
+
+# в репозитории — только витрина showcase; лекции и их сборки — локально
+decks/*
+!decks/showcase/

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калибровка купола</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  body{display:flex;align-items:center;justify-content:center}
+  canvas{display:block}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+/* Тестовая сетка domemaster (180° fisheye, равнодистантная), 4096×4096.
+   Как должна выглядеть на куполе при правильном режиме вывода:
+   - красный круг 0° лежит по краю (горизонту) купола, крест ЗЕНИТ — точно над центром зала;
+   - круги 10°…80° — ровные горизонтальные кольца на равных угловых расстояниях;
+   - надпись ФРОНТ — со стороны, куда смотрит зал; ПРАВО — справа от зрителя (иначе изображение зеркально);
+   - жёлтая рамка — где будет текст слайдов (адрес #tilt=45 сдвигает её, как кнопки «Экран ниже/выше»). */
+(function(){
+const S=4096, C=S/2, R=S/2-4, cv=document.getElementById('c'), x=cv.getContext('2d');
+cv.width=cv.height=S;
+const hp=new URLSearchParams((location.hash||'').slice(1));
+const tilt=(+hp.get('tilt')||40)*Math.PI/180, fov=(+hp.get('fov')||76)*Math.PI/180;
+const fit=()=>{const s=Math.min(innerWidth,innerHeight);cv.style.width=cv.style.height=s+'px';};
+addEventListener('resize',fit);fit();
+
+// направление на сфере → пиксель кадра (низ кадра — фронт)
+function px(d){
+  const l=Math.hypot(d[0],d[1],d[2]),z=d[2]/l,th=Math.acos(Math.max(-1,Math.min(1,z))),ph=Math.atan2(d[1],d[0]),r=th/(Math.PI/2)*R;
+  return [C+r*Math.cos(ph),C-r*Math.sin(ph)];
+}
+const altR=a=>(90-a)/90*R;
+const font=(s,w)=>{x.font=(w||600)+' '+s+'px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';};
+function label(t,X,Y,s,col){font(s);x.textAlign='center';x.textBaseline='middle';x.lineWidth=s*.18;x.strokeStyle='#000';x.strokeText(t,X,Y);x.fillStyle=col;x.fillText(t,X,Y);}
+
+x.fillStyle='#000';x.fillRect(0,0,S,S);
+x.fillStyle='#06080f';x.beginPath();x.arc(C,C,R,0,7);x.fill();
+
+// радиальные линии через 15°
+for(let a=0;a<360;a+=15){
+  const r=a*Math.PI/180,major=a%90===0;
+  x.strokeStyle=major?'#5d7bd6':'#26345e';x.lineWidth=major?8:4;
+  x.beginPath();x.moveTo(C,C);x.lineTo(C+R*Math.cos(r),C+R*Math.sin(r));x.stroke();
+}
+// круги высоты через 10°
+for(let a=10;a<90;a+=10){
+  const major=a%30===0;
+  x.strokeStyle=major?'#7fa0ff':'#30406e';x.lineWidth=major?8:4;
+  x.beginPath();x.arc(C,C,altR(a),0,7);x.stroke();
+  if(major){label(a+'°',C+altR(a)*Math.cos(-Math.PI/4),C+altR(a)*Math.sin(-Math.PI/4),80,'#9fb6ff');}
+}
+// горизонт
+x.strokeStyle='#ff4040';x.lineWidth=18;x.beginPath();x.arc(C,C,R-9,0,7);x.stroke();
+label('0° горизонт',C+(R-120)*Math.cos(-Math.PI/4),C+(R-120)*Math.sin(-Math.PI/4),70,'#ff7070');
+
+// зенит
+x.strokeStyle='#fff';x.lineWidth=10;
+x.beginPath();x.moveTo(C-90,C);x.lineTo(C+90,C);x.moveTo(C,C-90);x.lineTo(C,C+90);x.stroke();
+label('ЗЕНИТ',C,C+150,90,'#fff');
+
+// стороны света зала
+label('ФРОНТ',C,C+R-230,170,'#ffd34d');
+label('ТЫЛ',C,C-R+230,150,'#9aa');
+label('ЛЕВО',C-R+330,C,150,'#7fd1a0');
+label('ПРАВО →',C+R-430,C,150,'#7fd1a0');
+
+// текстовый экран слайдов
+const f=[0,-Math.sin(tilt),Math.cos(tilt)],up=[0,Math.cos(tilt),Math.sin(tilt)],rt=[1,0,0];
+const hw=Math.tan(fov/2),hh=hw*9/16;
+const P=(u,v)=>px([f[0]+rt[0]*u*hw+up[0]*v*hh,f[1]+rt[1]*u*hw+up[1]*v*hh,f[2]+rt[2]*u*hw+up[2]*v*hh]);
+x.strokeStyle='#ffd34d';x.lineWidth=10;x.setLineDash([40,24]);x.beginPath();
+const edge=[];for(let i=0;i<=40;i++)edge.push([-1+i/20,-1]);for(let i=0;i<=40;i++)edge.push([1,-1+i/20]);
+for(let i=0;i<=40;i++)edge.push([1-i/20,1]);for(let i=0;i<=40;i++)edge.push([-1,1-i/20]);
+edge.forEach(([u,v],i)=>{const p=P(u,v);i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);});
+x.closePath();x.stroke();x.setLineDash([]);
+const c0=P(0,.25),c1=P(0,-.25);
+label('Текст ровный, не зеркальный?',c0[0],c0[1],120,'#ffe9a0');
+label('экран слайдов: '+Math.round(tilt*180/Math.PI)+'° от зенита, ширина '+Math.round(fov*180/Math.PI)+'°',c1[0],c1[1],70,'#d8c27a');
+})();
+</script>
+</body>
+</html>

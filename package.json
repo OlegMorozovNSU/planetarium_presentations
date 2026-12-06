@@ -1,0 +1,11 @@
+{
+  "name": "dome-presentations",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "new": "node tools/new.mjs",
+    "check": "node tools/check.mjs",
+    "build": "node tools/build.mjs",
+    "show": "node tools/build.mjs && node dist/system/server.mjs"
+  }
+}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Пульт купола</title>
+<style>
+  /* тёмный и неяркий: телефон не должен светить в зале */
+  :root{--bg:#000;--card:#0d0b10;--line:#2a2230;--text:#c9b9c4;--dim:#7a6a74;--acc:#b0484e;--acc2:#5a2a30;--ok:#4f8a5a}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{padding:12px 14px calc(220px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+  button,select,input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;touch-action:manipulation}
+  button{padding:12px 10px;cursor:pointer}
+  button:active{background:var(--acc2)}
+  button.on{background:var(--acc2);border-color:var(--acc)}
+  header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  header select{flex:1;padding:8px;min-width:0}
+  #dot{width:10px;height:10px;border-radius:50%;background:#444;flex:none}
+  #dot.ok{background:var(--ok)} #dot.warn{background:var(--acc)}
+  #status{font-size:13px;color:var(--dim);margin:-4px 0 10px}
+  #now{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  #num{font-size:13px;color:var(--dim)}
+  #title{font-size:20px;font-weight:600;margin:2px 0}
+  #note{font-size:15px;color:var(--text);opacity:.85;white-space:pre-wrap;margin-top:8px}
+  #note:empty{display:none}
+  .row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+  .row.two{grid-template-columns:1fr 1fr}
+  #tiltv{display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--dim)}
+  h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:16px 0 8px;font-weight:600}
+  ol{list-style:none;margin:0;padding:0}
+  ol li{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;display:flex;gap:10px;cursor:pointer}
+  ol li b{color:var(--dim);font-weight:500;min-width:1.6em}
+  ol li span{flex:1}
+  ol li i{font-style:normal;font-size:13px;color:var(--dim);white-space:nowrap;align-self:center}
+  ol li.cur i{color:var(--text)}
+  ol li.cur{border-color:var(--acc);background:var(--acc2)}
+  #nav{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(rgba(0,0,0,0),#000 16px);
+       display:grid;grid-template-columns:1fr 2fr;gap:10px;max-width:560px;margin:0 auto}
+  #nav button{height:110px;font-size:34px;border-radius:18px}
+  #scene{grid-column:1/-1;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+  #nav #scene button{height:56px;font-size:16px;border-radius:14px}
+  #scenev{font-size:14px;color:var(--dim);min-width:6.5em;text-align:center}
+  #nav #scene button:disabled{opacity:.3}
+  #next{background:var(--acc2);border-color:var(--acc)}
+  #login{display:none;margin-top:30vh;text-align:center}
+  #login input{width:8em;text-align:center;padding:12px;font-size:24px;letter-spacing:.2em}
+  body.needkey #app,body.needkey #nav{display:none} body.needkey #login{display:block}
+  details{margin-top:6px} summary{color:var(--dim);font-size:14px;padding:6px 0;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="login">
+  <p>Код пульта (печатается в окне сервера)</p>
+  <input id="key" inputmode="numeric" maxlength="8" autocomplete="off">
+  <p><button id="keyOk">Войти</button></p>
+</div>
+
+<div id="app">
+  <header><span id="dot"></span><select id="deck"></select></header>
+  <div id="status">подключение…</div>
+  <div id="now"><div id="num">—</div><div id="title">—</div><div id="note"></div></div>
+
+  <div class="row two">
+    <button id="black">Затемнить</button>
+    <button id="mode">Плоский</button>
+  </div>
+  <div class="row">
+    <button id="tiltDown" title="ближе к горизонту">Экран ▼</button>
+    <div id="tiltv">—</div>
+    <button id="tiltUp" title="ближе к зениту">Экран ▲</button>
+  </div>
+
+  <h3>Слайды</h3>
+  <ol id="list"></ol>
+
+  <details>
+    <summary>Ещё</summary>
+    <div class="row">
+      <button data-res="1024">1024</button><button data-res="2048">2048</button><button data-res="4096">4096</button>
+    </div>
+    <div class="row two">
+      <button id="hud">Панель вкл/выкл</button>
+      <button id="reload">Перезагрузить страницу</button>
+    </div>
+  </details>
+</div>
+
+<div id="nav">
+  <div id="scene"><button id="stepPrev">‹ сцена</button><div id="scenev">—</div><button id="stepNext">сцена ›</button></div>
+  <button id="prev" title="предыдущий слайд">◀</button><button id="next" title="следующий слайд">▶</button>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const q=new URLSearchParams(location.search);
+let KEY=q.get('k')||store.get('dome.key')||'', DECK='', es=null, S=null;
+
+async function login(k){
+  const r=await fetch('/api/check?k='+encodeURIComponent(k)).catch(()=>null);
+  if(r&&r.ok){KEY=k;store.set('dome.key',k);document.body.classList.remove('needkey');return true;}
+  document.body.classList.add('needkey');return false;
+}
+$('keyOk').onclick=()=>login($('key').value.trim()).then(ok=>{if(ok&&!DECK)loadDecks();});
+$('key').onkeydown=e=>{if(e.key==='Enter')$('keyOk').click();};
+
+function cmd(c,arg){
+  if(!DECK)return;
+  if(navigator.vibrate)navigator.vibrate(15);
+  fetch('/api/cmd?k='+encodeURIComponent(KEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deck:DECK,cmd:c,arg})})
+    .then(r=>{if(r.status===403)document.body.classList.add('needkey');}).catch(()=>setStatus('нет связи с сервером','warn'));
+}
+function setStatus(t,cls){$('status').textContent=t;$('dot').className=cls||'';}
+
+function render(){
+  if(!S||!S.slides){$('num').textContent='—';$('title').textContent='страница презентации не открыта';$('note').textContent='';$('list').innerHTML='';return;}
+  $('num').textContent='слайд '+(S.cur+1)+' / '+S.n+(S.steps?' · сцена '+S.step+' / '+S.steps:'');
+  $('scenev').textContent=S.steps?'сцена '+S.step+' / '+S.steps:'сцен нет';
+  $('stepPrev').disabled=!S.steps||S.step<=0;$('stepNext').disabled=!S.steps||S.step>=S.steps;
+  $('title').textContent=S.slides[S.cur].t;
+  $('note').textContent=S.slides[S.cur].note||'';
+  $('black').classList.toggle('on',!!S.black);$('black').textContent=S.black?'Показать':'Затемнить';
+  $('mode').textContent=S.flat?'Купол':'Плоский';$('mode').classList.toggle('on',!!S.flat);
+  $('tiltv').textContent=S.tilt+'° от зенита';
+  document.querySelectorAll('[data-res]').forEach(b=>b.classList.toggle('on',+b.dataset.res===S.res));
+  const ol=$('list');
+  const sig=S.slides.map(s=>s.t).join('\n');   // перестроить список, если поменялись слайды (пересобранная презентация)
+  if(ol.dataset.sig!==sig){
+    ol.dataset.sig=sig;ol.innerHTML='';
+    S.slides.forEach((s,i)=>{const li=document.createElement('li');li.innerHTML='<b></b><span></span><i></i>';
+      li.children[0].textContent=i+1;li.children[1].textContent=s.t;li.onclick=()=>cmd('go',i);ol.appendChild(li);});
+  }
+  // счётчик сцен: у текущего слайда — пройдено/всего, у остальных — сколько сцен
+  [...ol.children].forEach((li,i)=>{const s=S.slides[i];li.classList.toggle('cur',i===S.cur);
+    li.children[2].textContent=s.steps?(i===S.cur?S.step+'/'+s.steps:s.steps+' сц.'):'';});
+}
+
+function connect(){
+  if(es)es.close();
+  S=null;render();
+  es=new EventSource('/events?role=remote&deck='+encodeURIComponent(DECK)+'&k='+encodeURIComponent(KEY));
+  es.addEventListener('state',e=>{
+    const d=JSON.parse(e.data);
+    if(d.error){S=null;setStatus(DECK+': '+d.error+' — включите аппаратное ускорение браузерного источника в OBS','warn');}
+    else if(d.pages>0&&d.slides){S=d;setStatus('на связи · открытых страниц: '+d.pages+(d.obs?' · режим OBS':''),'ok');}
+    else{S=null;setStatus('сервер на связи, но '+DECK+' нигде не открыта (OBS?)','warn');}
+    render();
+  });
+  es.onerror=()=>setStatus('нет связи с сервером, переподключаюсь…','warn');
+}
+
+async function loadDecks(){
+  const list=await fetch('/api/decks').then(r=>r.json()).catch(()=>[]);
+  const sel=$('deck');sel.innerHTML='';
+  list.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d.replace(/^dome-|\.html$/g,'');sel.appendChild(o);});
+  const saved=q.get('deck')||store.get('dome.deck');
+  DECK=list.includes(saved)?saved:(list[0]||'');sel.value=DECK;
+  if(!DECK){setStatus('в папке presentations нет файлов dome-*.html','warn');return;}
+  connect();
+}
+$('deck').onchange=e=>{DECK=e.target.value;store.set('dome.deck',DECK);connect();};
+
+$('prev').onclick=()=>cmd('slidePrev');
+$('stepPrev').onclick=()=>cmd('stepPrev');
+$('next').onclick=()=>cmd('slideNext');
+$('stepNext').onclick=()=>cmd('stepNext');
+$('black').onclick=()=>cmd('black',!(S&&S.black));
+$('mode').onclick=()=>cmd('flat',!(S&&S.flat));
+$('tiltUp').onclick=()=>S&&cmd('tilt',S.tilt-5);
+$('tiltDown').onclick=()=>S&&cmd('tilt',S.tilt+5);
+$('hud').onclick=()=>cmd('hud');
+$('reload').onclick=()=>{if(confirm('Перезагрузить презентацию в OBS? Она начнётся с текущего слайда.'))cmd('reload');};
+document.querySelectorAll('[data-res]').forEach(b=>b.onclick=()=>cmd('res',+b.dataset.res));
+
+login(KEY).then(ok=>{if(ok)loadDecks();else $('key').focus();});
+})();
+</script>
+</body>
+</html>
